@@ -1,0 +1,49 @@
+@HLLLaba4_HostAddress = http://localhost:5033
+
+GET {{HLLLaba4_HostAddress}}/api/students
+Accept: application/json
+
+###
+
+GET {{HLLLaba4_HostAddress}}/api/courses
+Accept: application/json
+
+###
+
+GET {{HLLLaba4_HostAddress}}/api/grades
+Accept: application/json
+
+###
+
+POST {{HLLLaba4_HostAddress}}/api/students
+Content-Type: application/json
+
+{
+  "name": "Maksym Tkachenko",
+  "email": "maksym.tkachenko@university.test",
+  "age": 20
+}
+
+###
+
+POST {{HLLLaba4_HostAddress}}/api/courses
+Content-Type: application/json
+
+{
+  "title": "Databases",
+  "description": "Relational database design and SQL.",
+  "teacherId": "00000000-0000-0000-0000-000000000000"
+}
+
+###
+
+POST {{HLLLaba4_HostAddress}}/api/grades
+Content-Type: application/json
+
+{
+  "enrollmentId": "00000000-0000-0000-0000-000000000000",
+  "assignmentId": "00000000-0000-0000-0000-000000000000",
+  "grade": 95
+}
+
+###
