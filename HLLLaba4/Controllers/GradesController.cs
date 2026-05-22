@@ -2,17 +2,27 @@ using HLLLaba4.Data;
 using HLLLaba4.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace HLLLaba4.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class GradesController(AppDbContext context) : ControllerBase
+public class GradesController(AppDbContext context, IMemoryCache cache) : ControllerBase
 {
+    private const string GradesCacheKey = "grades:list";
+    private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(5);
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<GradeDetailsResponse>>> GetGrades()
     {
-        return Ok(await CreateGradeDetailsQuery().ToListAsync());
+        var grades = await cache.GetOrCreateAsync(GradesCacheKey, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = CacheLifetime;
+            return await CreateGradeDetailsQuery().ToListAsync();
+        });
+
+        return Ok(grades);
     }
 
     [HttpGet("{id:guid}")]
@@ -39,6 +49,7 @@ public class GradesController(AppDbContext context) : ControllerBase
 
         context.Grades.Add(grade);
         await context.SaveChangesAsync();
+        ClearGradesCache();
 
         return CreatedAtAction(nameof(GetGrade), new { id = grade.Id }, grade);
     }
@@ -61,6 +72,7 @@ public class GradesController(AppDbContext context) : ControllerBase
         grade.AssignmentId = request.AssignmentId;
         grade.Value = request.Value;
         await context.SaveChangesAsync();
+        ClearGradesCache();
 
         return NoContent();
     }
@@ -76,8 +88,14 @@ public class GradesController(AppDbContext context) : ControllerBase
 
         context.Grades.Remove(grade);
         await context.SaveChangesAsync();
+        ClearGradesCache();
 
         return NoContent();
+    }
+
+    private void ClearGradesCache()
+    {
+        cache.Remove(GradesCacheKey);
     }
 
     private async Task<bool> GradeRelationsAreValid(Guid enrollmentId, Guid assignmentId)

@@ -61,7 +61,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             entity.Property(item => item.Value)
                 .HasColumnName("Grade")
-                .HasColumnType("decimal(5,2)");
+                .HasColumnType("int");
 
             entity.HasOne<Enrollment>()
                 .WithMany()

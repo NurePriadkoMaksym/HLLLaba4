@@ -2,17 +2,28 @@ using HLLLaba4.Data;
 using HLLLaba4.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace HLLLaba4.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class CoursesController(AppDbContext context) : ControllerBase
+public class CoursesController(AppDbContext context, IMemoryCache cache) : ControllerBase
 {
+    private const string CoursesCacheKey = "courses:list";
+    private const string GradesCacheKey = "grades:list";
+    private static readonly TimeSpan CacheLifetime = TimeSpan.FromMinutes(5);
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Course>>> GetCourses()
     {
-        return Ok(await context.Courses.AsNoTracking().ToListAsync());
+        var courses = await cache.GetOrCreateAsync(CoursesCacheKey, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = CacheLifetime;
+            return await context.Courses.AsNoTracking().ToListAsync();
+        });
+
+        return Ok(courses);
     }
 
     [HttpGet("{id:guid}")]
@@ -72,6 +83,7 @@ public class CoursesController(AppDbContext context) : ControllerBase
 
         context.Courses.Add(course);
         await context.SaveChangesAsync();
+        ClearCoursesCache();
 
         return CreatedAtAction(nameof(GetCourse), new { id = course.Id }, course);
     }
@@ -94,6 +106,7 @@ public class CoursesController(AppDbContext context) : ControllerBase
         course.Description = request.Description;
         course.TeacherId = request.TeacherId;
         await context.SaveChangesAsync();
+        ClearCoursesCache();
 
         return NoContent();
     }
@@ -131,8 +144,15 @@ public class CoursesController(AppDbContext context) : ControllerBase
 
         context.Courses.Remove(course);
         await context.SaveChangesAsync();
+        ClearCoursesCache();
+        cache.Remove(GradesCacheKey);
 
         return NoContent();
+    }
+
+    private void ClearCoursesCache()
+    {
+        cache.Remove(CoursesCacheKey);
     }
 
     private IQueryable<GradeDetailsResponse> CreateGradeDetailsQuery()

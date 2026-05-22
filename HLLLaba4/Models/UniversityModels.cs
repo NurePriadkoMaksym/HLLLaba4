@@ -83,7 +83,7 @@ public class Grade
     [Column("Grade")]
     [JsonPropertyName("grade")]
     [Range(0, 100)]
-    public decimal Value { get; set; }
+    public int Value { get; set; }
 }
 
 public record StudentCreateRequest(
@@ -109,12 +109,12 @@ public record CourseUpdateRequest(
 public record GradeCreateRequest(
     Guid EnrollmentId,
     Guid AssignmentId,
-    [property: JsonPropertyName("grade"), Range(0, 100)] decimal Value);
+    [property: JsonPropertyName("grade"), Range(0, 100)] int Value);
 
 public record GradeUpdateRequest(
     Guid EnrollmentId,
     Guid AssignmentId,
-    [property: JsonPropertyName("grade"), Range(0, 100)] decimal Value);
+    [property: JsonPropertyName("grade"), Range(0, 100)] int Value);
 
 public record GradeDetailsResponse(
     Guid Id,
@@ -125,4 +125,4 @@ public record GradeDetailsResponse(
     string CourseTitle,
     Guid AssignmentId,
     string AssignmentTitle,
-    [property: JsonPropertyName("grade")] decimal Value);
+    [property: JsonPropertyName("grade")] int Value);
